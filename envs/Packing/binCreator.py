@@ -48,6 +48,17 @@ class RandomBoxCreator(BoxCreator):
 
 # load data
 class LoadBoxCreator(BoxCreator):
+    """
+    data_name: the path of the data set
+
+    Example format for two envs:
+    [
+        [[10, 9, 21],
+        [8, 17, 22]], 
+        [[10, 9, 21],
+        [8, 17, 22]], 
+    ]
+    """
     def __init__(self, data_name=None):  # data url
         super().__init__()  
         self.data_name = data_name
@@ -58,10 +69,10 @@ class LoadBoxCreator(BoxCreator):
 
     def reset(self, index=None):
         self.box_list.clear()
-        box_trajs = torch.load(self.data_name)
+        box_trajs = torch.load(self.data_name).tolist()
         self.recorder = []
         if index is None:
-            self.index += 1
+            self.index = 0
         else:
             self.index = index
         self.boxes = box_trajs[self.index]
@@ -73,6 +84,7 @@ class LoadBoxCreator(BoxCreator):
         if self.box_index < len(self.box_set):
             self.box_list.append(self.box_set[self.box_index])
             self.recorder.append(self.box_set[self.box_index])
+            print("box_set: ", self.box_set[self.box_index])
             self.box_index += 1
         else:
             self.box_list.append((10, 10, 10))

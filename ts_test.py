@@ -31,6 +31,8 @@ def test(args):
         args.env.id, 
         container_size=args.env.container_size,
         enable_rotation=args.env.rot,
+        load_test_data=True,
+        data_name="test_env2.pkl",
         data_type=args.env.box_type,
         item_set=args.env.box_size_set, 
         reward_type=args.train.reward_type,
@@ -89,8 +91,8 @@ if __name__ == '__main__':
     args.train.algo = args.train.algo.upper()
     args.train.step_per_collect = args.train.num_processes * args.train.num_steps  
 
-    if args.render:
-        args.test_episode = 1  # for visualization
+    # if args.render:
+    args.test_episode = 1  # for visualization
 
     args.seed = 5
     print(f"dimension: {args.env.container_size}")

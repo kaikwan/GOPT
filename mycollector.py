@@ -18,7 +18,7 @@ from tianshou.data import (
 from tianshou.data.batch import _alloc_by_keys_diff
 from tianshou.env import BaseVectorEnv, DummyVectorEnv
 from tianshou.policy import BasePolicy
-
+from packing3d import Display
 
 class PackCollector(Collector):
     """Collector enables the policy to interact with different types of envs with \
@@ -205,10 +205,12 @@ class PackCollector(Collector):
                     )
                 )
 
-            if render:
+            if render and self.env.workers[0].env.display is None:
                 self.env.render()
                 if render > 0 and not np.isclose(render, 0):
                     time.sleep(render)
+            elif render and self.env.workers[0].env.display is not None:
+                self.env.workers[0].env.render_display()
 
             # add data into the buffer
             ptr, ep_rew, ep_len, ep_idx = self.buffer.add(

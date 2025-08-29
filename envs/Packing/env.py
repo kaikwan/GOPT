@@ -9,7 +9,9 @@ from .cutCreator import CuttingBoxCreator
 from .binCreator import RandomBoxCreator, LoadBoxCreator, BoxCreator
 
 from render import VTKRender
-
+from packing3d import Item, Display, PackingProblem, Transform, Position, Attitude
+import matplotlib.pyplot as plt
+import pickle
 
 class PackingEnv(gym.Env):
     def __init__(
@@ -25,6 +27,8 @@ class PackingEnv(gym.Env):
         k_placement=100,
         is_render=False,
         is_hold_on=False,
+        display=None,
+        problem=None,
         **kwags
     ) -> None:
         self.bin_size = container_size
@@ -60,11 +64,13 @@ class PackingEnv(gym.Env):
         self.test = load_test_data
 
         # for rendering
-        if is_render:
+        if is_render and display is None:
             self.renderer = VTKRender(container_size, auto_render=not is_hold_on)
         self.render_box = None
-        
+        self.display = display
+        self.problem = problem
         self._set_space()
+        
 
     def _set_space(self) -> None:
         obs_len = self.area + 3  # the state of bin + the dimension of box (l, w, h)
@@ -152,7 +158,7 @@ class PackingEnv(gym.Env):
             dim = [self.next_box[1], self.next_box[0], self.next_box[2]]
         else:
             dim = list(self.next_box)
-        self.render_box = [dim, pos]
+        self.render_box = [dim, pos, rot]
 
         return pos, rot, dim
 
@@ -177,7 +183,7 @@ class PackingEnv(gym.Env):
                 reward = 0.0
             done = True
             
-            self.render_box = [[0, 0, 0], [0, 0, 0]]
+            self.render_box = [[0, 0, 0], [0, 0, 0], 0]
             info = {'counter': len(self.container.boxes), 'ratio': self.container.get_volume_ratio()}
             return self.cur_observation, reward, done, False, info
 
@@ -207,5 +213,26 @@ class PackingEnv(gym.Env):
         np.random.seed(s)
 
     def render(self):
+        # print("rot: ", self.render_box[2])
         self.renderer.add_item(self.render_box[0], self.render_box[1])
         # self.renderer.save_img()
+
+    def render_display(self):
+        dim, pos, rot = self.render_box
+        item_to_place = self.problem.items[self.problem.count]
+        # print("rot: ", rot)
+        rpy = [0, 0, 90] if rot == 0 else [0, 0, 0]
+        transform = Transform(Position(x=pos[0], y=pos[1], z=pos[2]), Attitude(roll=rpy[0], pitch=rpy[1], yaw=rpy[2]))
+        item_to_place.transform(transform)
+        self.problem.container.add_item(item_to_place)
+        # self.display.show3d(self.problem.container.geometry)
+        # plt.pause(0.01)
+        # self.problem.container.add_item(item_to_place, pos, rot)
+        self.problem.count += 1
+
+        # Save container to pickle file
+        container_filename = f"container_step{self.problem.count}.pkl"
+        with open(container_filename, 'wb') as f:
+            pickle.dump(self.problem.container, f)
+        print(f"✓ Container saved to: {container_filename}")
+
